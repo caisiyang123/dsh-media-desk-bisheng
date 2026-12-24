@@ -1031,3 +1031,13 @@ test('参考内容：风格卡带上断句、逻辑、讲述和衔接；原文�
   state.activeStyleId = null
   assert.match(articlePrompts(state, item, '我说话爱用反问').system, /看问题的逻辑[\s\S]*我说话爱用反问/)
 })
+
+test('宿主传入身份后只允许有效 owner，不再回退到请求头', () => {
+  const ctx = { get: () => assert.fail('unexpected legacy authentication') }
+  const peer = { principal: { kind: 'owner' }, signal: new AbortController().signal }
+  assert.equal(requestRejection(ctx, {}, peer), undefined)
+  assert.equal(requestRejection(ctx, {}, { ...peer, principal: { kind: 'guest' } }), 403)
+  assert.equal(requestRejection(ctx, {}, { ...peer, signal: AbortSignal.abort() }), 401)
+  assert.equal(requestRejection(ctx, {}, null), 401)
+  assert.equal(requestRejection(ctx, {}, { principal: peer.principal }), 401)
+})
